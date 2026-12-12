@@ -1,25 +1,49 @@
-<h1>Reservar: <%= @listing.title %></h1>
+<% field = "w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500" %>
+<% label = "mb-1 block text-xs font-medium text-zinc-400" %>
 
-<%= form_with model: @booking, url: listing_bookings_path(@listing), local: true, data: { turbo: false } do |f| %>
-  <% if @booking.errors.any? %>
-    <div style="color: red;">
-      <ul>
-        <% @booking.errors.each do |error| %>
-          <li><%= error.full_message %></li>
-        <% end %>
-      </ul>
-    </div>
-  <% end %>
+<div class="mx-auto max-w-lg">
+  <%= link_to "← Volver al alojamiento", listing_path(@listing), class: "mb-4 inline-block text-sm text-zinc-400 hover:text-zinc-100" %>
 
-  <div>
-    <%= f.label :check_in, "Check-in" %>
-    <%= f.date_field :check_in %>
+  <div class="rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
+    <h1 class="text-2xl font-bold tracking-tight">Reservar</h1>
+    <p class="mt-1 text-zinc-400">
+      <%= @listing.title %> · $<%= number_with_precision(@listing.price_per_night, precision: 0) %> / noche
+    </p>
+
+    <%= form_with model: @booking, url: listing_bookings_path(@listing), local: true,
+          class: "mt-6 space-y-4",
+          data: { turbo: false, controller: "booking-total", booking_total_price_value: @listing.price_per_night } do |f| %>
+
+      <% if @booking.errors.any? %>
+        <div class="rounded-lg border border-brand-700 bg-brand-800/30 px-4 py-3 text-sm text-red-200">
+          <ul class="list-inside list-disc space-y-1">
+            <% @booking.errors.each do |error| %>
+              <li><%= error.full_message %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <%= f.label :check_in, "Llegada", class: label %>
+          <%= f.date_field :check_in, min: Date.current.iso8601, class: field,
+                data: { booking_total_target: "checkIn", action: "input->booking-total#update" } %>
+        </div>
+        <div>
+          <%= f.label :check_out, "Salida", class: label %>
+          <%= f.date_field :check_out, min: Date.current.iso8601, class: field,
+                data: { booking_total_target: "checkOut", action: "input->booking-total#update" } %>
+        </div>
+      </div>
+
+      <p data-booking-total-target="summary" class="rounded-lg bg-zinc-950 px-4 py-3 text-sm font-medium text-zinc-300"></p>
+
+      <%= f.submit "Continuar al pago", class: "w-full cursor-pointer rounded-lg bg-brand-600 px-4 py-3 text-sm font-semibold text-zinc-100 hover:bg-brand-700" %>
+
+      <p class="text-center text-xs text-zinc-500">
+        Pagarás en Stripe, en modo de prueba. Usa la tarjeta 4242 4242 4242 4242 con cualquier fecha futura y cualquier CVC.
+      </p>
+    <% end %>
   </div>
-
-  <div>
-    <%= f.label :check_out, "Check-out" %>
-    <%= f.date_field :check_out %>
-  </div>
-
-  <%= f.submit "Reservar" %>
-<% end %>
+</div>
